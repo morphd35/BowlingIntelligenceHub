@@ -6,6 +6,7 @@ import streamlit as st
 from bih.reporting import historical_report, historical_hours, reporting_date, report_from_hours
 from bih.revenue import activity_estimate
 from bih.pricing import guard
+from bih.reporting_settings import load_cutoff, save_cutoff
 from bih.scenario_settings import load_settings, save_settings
 
 def main():
@@ -21,7 +22,11 @@ def main():
         st.sidebar.header("Report settings")
         center = st.sidebar.selectbox("Center",list(centers),format_func=centers.get)
         period = st.sidebar.selectbox("Reporting period",["day","week","month","quarter"])
-        cutoff = st.sidebar.selectbox("Reporting day starts",list(range(24)),format_func=lambda h: f"{h:02d}:00 local" + (" (calendar day)" if h == 0 else ""))
+        saved_cutoff = load_cutoff(conn,center)
+        cutoff = st.sidebar.selectbox("Reporting day starts",list(range(24)),index=saved_cutoff,key=f"cutoff_{center}",format_func=lambda h: f"{h:02d}:00 local" + (" (calendar day)" if h == 0 else ""))
+        if cutoff != saved_cutoff:
+            save_cutoff(conn,center,cutoff)
+        st.sidebar.caption("Reporting cutoff is automatically saved for this center.")
         rows = historical_report(conn,center,period)
         hours = historical_hours(conn,center)
         defaults = load_settings(conn,center)
