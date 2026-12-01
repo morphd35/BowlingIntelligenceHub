@@ -6,6 +6,7 @@ import streamlit as st
 from bih.reporting import historical_report, historical_hours
 from bih.revenue import activity_estimate
 from bih.pricing import guard
+from bih.scenario_settings import load_settings, save_settings
 
 def main():
     st.set_page_config(page_title="Bowling Intelligence Hub", layout="wide")
@@ -22,6 +23,7 @@ def main():
         period = st.sidebar.selectbox("Reporting period",["day","week","month","quarter"])
         rows = historical_report(conn,center,period)
         hours = historical_hours(conn,center)
+        defaults = load_settings(conn,center)
     if not rows:
         st.info("No historical observations for this center.")
         return
@@ -34,10 +36,10 @@ def main():
     hourly = [r for r in hours if r["capture_id"] == capture]
     total = sum(r["candidate_lines"] for r in selected)
     st.sidebar.header("Revenue assumptions")
-    share = st.sidebar.slider("League share of non-complimentary games (%)",0,100,75)
-    free = st.sidebar.slider("Complimentary share of observed games (%)",0,100,0)
-    fee = st.sidebar.number_input("League session fee ($)",min_value=0.0,value=0.0,step=0.25)
-    games = st.sidebar.number_input("Games per league session",min_value=1,value=3)
+    share = st.sidebar.slider("League share of non-complimentary games (%)",0,100,defaults[3],key=f"share_{center}")
+    free = st.sidebar.slider("Complimentary share of observed games (%)",0,100,defaults[4],key=f"free_{center}")
+    fee = st.sidebar.number_input("League session fee ($)",min_value=0.0,value=defaults[0],step=0.25,key=f"fee_{center}")
+    games = st.sidebar.number_input("Games per league session",min_value=1,value=defaults[2],key=f"games_{center}")
     rec = st.sidebar.number_input("Recreational effective fee per game ($)",min_value=0.0,value=0.0,step=0.25)
     paid = total - round(total*free/100)
     estimate = activity_estimate(paid,str(share/100),str(fee),games,str(rec))
