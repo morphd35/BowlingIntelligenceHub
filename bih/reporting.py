@@ -35,3 +35,22 @@ def historical_hours(conn, center_id):
         WHERE c.center_id=%s ORDER BY c.id,h.block_hour_local""",(center_id,)).fetchall()
     return [dict(capture_id=c,block_hour_local=h.isoformat(),candidate_lines=n,
                  coverage="unknown",identity="unverified") for c,h,n in rows]
+
+def reporting_date(block_hour_local, cutoff=0):
+    """Attribute a local wall-clock bucket to a reporting date."""
+    from datetime import datetime
+    if type(cutoff) is not int or not 0 <= cutoff <= 23:
+        raise ValueError("Cutoff must be an integer hour from 0 to 23")
+    return (datetime.fromisoformat(block_hour_local) - timedelta(hours=cutoff)).date()
+
+def report_from_hours(hours, period, cutoff, sources):
+    """Aggregate only within each capture, retaining source identity."""
+    totals = {}
+    for h in hours:
+        c = h["capture_id"]
+        day = period_start(reporting_date(h["block_hour_local"],cutoff),period)
+        totals[c,day] = totals.get((c,day),0) + h["candidate_lines"]
+    return [dict(capture_id=c,source_id=sources[c],period_start=d.isoformat(),
+                 candidate_lines=n,coverage="unknown",identity="unverified",
+                 attribution="block_end",cutoff_hour=cutoff)
+            for (c,d),n in sorted(totals.items())]
