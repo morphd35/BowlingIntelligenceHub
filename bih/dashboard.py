@@ -209,7 +209,7 @@ def main():
             exceptions = list_exceptions(conn,center)
         st.dataframe(schedules,hide_index=True)
         with st.form(f"add_league_{center}"):
-            name = st.text_input("League name")
+            name = st.text_input("League name (required)")
             day = st.selectbox("League weekday",list(range(7)),format_func=weekdays.__getitem__)
             start = st.time_input("Scheduled start",value=time(18,30))
             known_end = st.checkbox("Expected finish known")
@@ -220,7 +220,7 @@ def main():
             teams = st.number_input("Teams (0 = unknown)",min_value=0,value=0)
             bowlers = st.number_input("Bowlers per team (0 = unknown)",min_value=0,value=0)
             games = st.number_input("Games per session (0 = unknown)",min_value=0,value=0)
-            source = st.text_input("Schedule information source")
+            source = st.text_input("Schedule information source (required)",help="For example: league rules, center website, or firsthand knowledge.")
             verified = st.date_input("Last verified (optional)",value=None)
             if st.form_submit_button("Add league schedule"):
                 try:
