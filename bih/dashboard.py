@@ -106,7 +106,7 @@ def main():
             st.subheader("Hourly activity heat map")
             frame["Date / capture"] = frame["Date"] + " (#" + frame["Capture"] + ")"
             heat = alt.Chart(frame).mark_rect().encode(
-                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
+                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(cutoff,24))+list(range(cutoff))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
                 y=alt.Y("Date / capture:N",title=None,axis=alt.Axis(labelOverlap=False)),
                 color=alt.Color("Games:Q",scale=alt.Scale(scheme="blues")),
                 tooltip=["Date","Capture","Hour","Games"])
@@ -120,7 +120,7 @@ def main():
                 Average=("Games","mean"), Samples=("Games","size"))
             weekdays = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
             weekly_heat = alt.Chart(profile).mark_rect().encode(
-                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
+                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(cutoff,24))+list(range(cutoff))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
                 y=alt.Y("Weekday:N",title=None,scale=alt.Scale(domain=weekdays)),
                 color=alt.Color("Average:Q",title="Mean observed games",scale=alt.Scale(scheme="blues")),
                 tooltip=["Weekday","Hour",alt.Tooltip("Average:Q",format=".1f"),"Samples:Q"])
