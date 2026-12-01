@@ -9,3 +9,7 @@ data/
 *.db
 *.har
 *.log
+
+*.egg-info/
+build/
+dist/
