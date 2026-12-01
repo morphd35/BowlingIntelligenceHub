@@ -44,7 +44,7 @@ def main():
     st.subheader(centers[center])
     st.caption(labels[capture])
     st.warning("Coverage unknown; game identity unverified. Missing observations are not zero activity.")
-    overview, explorer = st.tabs(["Center Overview","Data Explorer"])
+    overview, trends, explorer = st.tabs(["Center Overview","Historical Trends","Data Explorer"])
     with overview:
         a,b,c,d = st.columns(4)
         a.metric("Candidate games",f"{total:,}")
@@ -68,6 +68,35 @@ def main():
             c.metric("Assumed complimentary games",total-paid)
         else:
             st.info("Enter positive league and recreational rates in the sidebar to display a revenue scenario.")
+    with trends:
+        import altair as alt
+        import pandas as pd
+        st.subheader("Compare observed activity")
+        chosen = st.multiselect("Captures to compare",list(labels),default=list(labels),format_func=labels.get)
+        comparison = [dict(Date=h["block_hour_local"][:10],
+                           Hour=int(h["block_hour_local"][11:13]),
+                           Games=h["candidate_lines"],
+                           Capture=str(h["capture_id"])) for h in hours if h["capture_id"] in chosen]
+        if comparison:
+            frame = pd.DataFrame(comparison)
+            daily = frame.groupby(["Date","Capture"],as_index=False)["Games"].sum()
+            st.altair_chart(alt.Chart(daily).mark_bar().encode(
+                x=alt.X("Date:O",title="Observed date"),
+                y=alt.Y("Games:Q",title="Candidate games",stack=None),
+                xOffset="Capture:N",color="Capture:N",
+                tooltip=["Date","Capture","Games"]),use_container_width=True)
+            st.subheader("Hourly activity heat map")
+            frame["Date / capture"] = frame["Date"] + " (#" + frame["Capture"] + ")"
+            heat = alt.Chart(frame).mark_rect().encode(
+                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24)))),
+                y=alt.Y("Date / capture:N",title=None),
+                color=alt.Color("Games:Q",scale=alt.Scale(scheme="blues")),
+                tooltip=["Date","Capture","Hour","Games"])
+            st.altair_chart(heat.properties(height=max(150,28*frame["Date / capture"].nunique())),use_container_width=True)
+            st.caption("Blank cells mean no observations. Captures remain separate, including overlapping dates. No combined totals or complete-day claims.")
+            st.dataframe(daily,hide_index=True)
+        else:
+            st.info("Select captures to compare.")
     with explorer:
         st.subheader("Capture-level evidence")
         st.dataframe(selected,hide_index=True)
