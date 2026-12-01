@@ -8,7 +8,7 @@ from bih.revenue import period_estimates
 from bih.pricing import guard
 from bih.reporting_settings import load_cutoff, save_cutoff
 from bih.operating_profiles import resolve_profile, save_profile_day
-from bih.league_schedules import list_schedules, list_exceptions, add_schedule, save_exception, resolve_sessions
+from bih.league_schedules import list_schedules, list_exceptions, add_schedule, save_exception, resolve_sessions, remove_exception
 from bih.scenario_settings import load_settings, save_settings
 
 def main():
@@ -251,6 +251,18 @@ def main():
                     except psycopg.Error:
                         st.error("Exception not saved. Check required fields.")
             st.dataframe(exceptions,hide_index=True)
+            if exceptions:
+                choices = {(e["schedule_id"],e["session_date"]):f"{names[e['schedule_id']]} — {e['session_date']} ({e['action']})" for e in exceptions}
+                with st.form(f"remove_exception_{center}"):
+                    target = st.selectbox("Exception to remove",list(choices),format_func=choices.get)
+                    confirmed = st.checkbox("Confirm removal and restore normal schedule behavior")
+                    if st.form_submit_button("Remove selected exception"):
+                        if not confirmed:
+                            st.warning("Confirm removal first.")
+                        else:
+                            with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                                remove_exception(conn,center,*target)
+                            st.rerun()
             preview = st.date_input("Preview scheduled sessions on")
             sessions = resolve_sessions(schedules,exceptions,preview)
             if sessions:
