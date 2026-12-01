@@ -10,6 +10,7 @@ dependencies = ["psycopg[binary]>=3.2,<4", "tzdata"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9"]
+dashboard = ["streamlit>=1.40,<2"]
 
 [tool.setuptools.packages.find]
 include = ["bih*"]
