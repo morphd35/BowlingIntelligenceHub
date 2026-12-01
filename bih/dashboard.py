@@ -29,7 +29,7 @@ def main():
     for cid in sorted({r["capture_id"] for r in rows}):
         dates = sorted({h["block_hour_local"][:10] for h in hours if h["capture_id"] == cid})
         labels[cid] = f"{dates[0]} to {dates[-1]} (#{cid})" if dates else f"Capture #{cid}"
-    capture = st.sidebar.selectbox("Observed date range",list(labels),format_func=labels.get)
+    capture = st.sidebar.selectbox("Overview capture",list(labels),format_func=labels.get)
     selected = [r for r in rows if r["capture_id"] == capture]
     hourly = [r for r in hours if r["capture_id"] == capture]
     total = sum(r["candidate_lines"] for r in selected)
@@ -42,7 +42,7 @@ def main():
     paid = total - round(total*free/100)
     estimate = activity_estimate(paid,str(share/100),str(fee),games,str(rec))
     st.subheader(centers[center])
-    st.caption(labels[capture])
+    st.caption("Overview capture: " + labels[capture])
     st.warning("Coverage unknown; game identity unverified. Missing observations are not zero activity.")
     overview, trends, explorer = st.tabs(["Center Overview","Historical Trends","Data Explorer"])
     with overview:
@@ -77,26 +77,34 @@ def main():
                            Hour=int(h["block_hour_local"][11:13]),
                            Games=h["candidate_lines"],
                            Capture=str(h["capture_id"])) for h in hours if h["capture_id"] in chosen]
+        weekday = st.selectbox("Day of week",["All days","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"])
+        if weekday != "All days":
+            comparison = [r for r in comparison if datetime.fromisoformat(r["Date"]).strftime("%A") == weekday]
         if comparison:
             frame = pd.DataFrame(comparison)
             daily = frame.groupby(["Date","Capture"],as_index=False)["Games"].sum()
+            a,b,c = st.columns(3)
+            a.metric("Date/capture observations",len(daily))
+            b.metric("Average games per observation",f"{daily['Games'].mean():,.1f}")
+            c.metric("Highest observed count",f"{daily['Games'].max():,}")
+            st.caption("Each date/capture pair is independent; averages are not full-day estimates.")
             st.altair_chart(alt.Chart(daily).mark_bar().encode(
                 x=alt.X("Date:O",title="Observed date"),
                 y=alt.Y("Games:Q",title="Candidate games",stack=None),
-                xOffset="Capture:N",color="Capture:N",
+                xOffset="Capture:N",color=alt.Color("Capture:N",legend=None),
                 tooltip=["Date","Capture","Games"]),use_container_width=True)
             st.subheader("Hourly activity heat map")
             frame["Date / capture"] = frame["Date"] + " (#" + frame["Capture"] + ")"
             heat = alt.Chart(frame).mark_rect().encode(
-                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24)))),
-                y=alt.Y("Date / capture:N",title=None),
+                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
+                y=alt.Y("Date / capture:N",title=None,axis=alt.Axis(labelOverlap=False)),
                 color=alt.Color("Games:Q",scale=alt.Scale(scheme="blues")),
                 tooltip=["Date","Capture","Hour","Games"])
             st.altair_chart(heat.properties(height=max(150,28*frame["Date / capture"].nunique())),use_container_width=True)
             st.caption("Blank cells mean no observations. Captures remain separate, including overlapping dates. No combined totals or complete-day claims.")
             st.dataframe(daily,hide_index=True)
         else:
-            st.info("Select captures to compare.")
+            st.info("No observations match the selected captures and day of week.")
     with explorer:
         st.subheader("Capture-level evidence")
         st.dataframe(selected,hide_index=True)
