@@ -94,3 +94,11 @@ def save_exception(conn, center_id, schedule_id, day, action, replacement, reaso
         ON CONFLICT(schedule_id,session_date) DO UPDATE SET action=EXCLUDED.action,
         replacement_date=EXCLUDED.replacement_date,reason=EXCLUDED.reason""",
         (schedule_id,day,action,replacement,reason))
+
+def remove_exception(conn, center_id, schedule_id, day):
+    """Remove only a center-owned exception; recurring schedule remains unchanged."""
+    guard(conn)
+    row = conn.execute("SELECT id FROM center_league_schedules WHERE id=%s AND center_id=%s FOR UPDATE",(schedule_id,center_id)).fetchone()
+    if row is None:
+        raise ValueError("Schedule not found for center")
+    return conn.execute("DELETE FROM league_schedule_exceptions WHERE schedule_id=%s AND session_date=%s",(schedule_id,day)).rowcount == 1
