@@ -42,3 +42,5 @@ Revenue modeling: distinguish session lineage from prize and secretary fees, act
 2026-12-01: User screenshots confirm V0.3 trends and heat map rendering. Added weekday filtering, independent date/capture summary metrics, clearer overview capture label and heat map axes. Revised UI runtime verification pending. No database changes.
 
 2026-12-01: V0.4 rendering confirmed by screenshots. V0.5 adds migration 005 and explicit per-center scenario preference saving in private PostgreSQL. Preferences are not effective-dated pricing evidence or actual revenue. Synthetic roundtrip/isolation test added; local migration, regression and restart verification pending.
+
+2026-12-01: Operator confirmed migration 005, full regression 39 passed, and saved scenario settings retained after restart. V0.5 accepted. Next: preview remaining local historical captures before import; archive permissions remain unresolved.
