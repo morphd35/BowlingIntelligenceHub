@@ -24,6 +24,7 @@ def main():
         rows = historical_report(conn,center,period)
         hours = historical_hours(conn,center)
         defaults = load_settings(conn,center)
+        inventory = conn.execute("""SELECT c.id,c.imported_at,c.accepted_records,c.rejected_records,s.name,min(h.block_hour_local),max(h.block_hour_local),coalesce(sum(h.candidate_lines),0) FROM historical_captures c JOIN data_sources s ON s.id=c.source_id LEFT JOIN historical_hourly_counts h ON h.capture_id=c.id WHERE c.center_id=%s GROUP BY c.id,s.name ORDER BY c.imported_at DESC,c.id DESC""",(center,)).fetchall()
     if not rows:
         st.info("No historical observations for this center.")
         return
@@ -50,7 +51,7 @@ def main():
     st.subheader(centers[center])
     st.caption("Overview capture: " + labels[capture])
     st.warning("Coverage unknown; game identity unverified. Missing observations are not zero activity.")
-    overview, trends, explorer = st.tabs(["Center Overview","Historical Trends","Data Explorer"])
+    overview, trends, explorer, management = st.tabs(["Center Overview","Historical Trends","Data Explorer","Data Management"])
     with overview:
         a,b,c,d = st.columns(4)
         a.metric("Candidate games",f"{total:,}")
@@ -129,6 +130,20 @@ def main():
         st.dataframe(selected,hide_index=True)
         st.dataframe(hourly,hide_index=True)
         st.caption("Technical fields retained for validation. No cross-capture aggregation.")
+    with management:
+        st.subheader("Historical capture inventory")
+        st.metric("Imported captures",len(inventory))
+        entries = []
+        for cid, imported, accepted, rejected, source, start, end, count in inventory:
+            overlaps = [o[0] for o in inventory if o[0] != cid and start is not None and end is not None and o[5] is not None and o[6] is not None and start.date() <= o[6].date() and o[5].date() <= end.date()]
+            entries.append({"Capture":cid,"Imported":imported,"Source":source,
+                            "First observed hour":start,"Last observed hour":end,
+                            "Accepted records":accepted,"Rejected records":rejected,
+                            "Candidate games":int(count),"Coverage":"Unknown","Identity":"Unverified",
+                            "Potential overlap":", ".join(map(str,overlaps)) or "None detected"})
+        st.dataframe(entries,hide_index=True)
+        st.caption("Overlap flags compare observed calendar-date ranges, not individual game identities. No combined totals or complete coverage inferred.")
+        st.info("Read-only inventory. Imports and backups remain command-line operations.")
     st.divider()
     st.caption("A DigitalEdge Solutions product | © 2026 DigitalEdge Solutions, LLC")
 
