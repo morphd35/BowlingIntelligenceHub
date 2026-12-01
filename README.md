@@ -9,7 +9,7 @@ Center-level bowling activity analytics and estimated bowling revenue. Initial p
 - Model gross bowling revenue using configurable assumptions, never represent estimates as actual sales.
 
 ## Approach
-Python 3.10+, SQLite, local dashboard (proposed Streamlit). Provider adapters isolate collection from analytics. First milestone: validate one complete local calendar day against an authorized source. Review MyLeagueMan retrieval read-only; do not modify that project. No automated provider access until permissions and limits are established.
+Python 3.10+, PostgreSQL, local dashboard (proposed Streamlit). Provider adapters isolate collection from analytics. First milestone: validate one complete local calendar day against an authorized source. Review MyLeagueMan retrieval read-only; do not modify that project. No automated provider access until permissions and limits are established.
 
 ## Privacy
 Public source repository: no credentials, cookies, raw provider payloads, personal identifiers or production databases. Persist minimal game identity and timing metadata locally.
