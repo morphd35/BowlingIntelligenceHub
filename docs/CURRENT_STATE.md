@@ -52,3 +52,5 @@ Revenue modeling: distinguish session lineage from prize and secretary fees, act
 2026-12-01: Operator confirmed initial Windows credential setup and BIH database check (PostgreSQL 18.6); password-free reuse pending. V0.7 adds read-only Data Management inventory with capture metadata and conservative date-range overlap flags. Local runtime verification pending.
 
 2026-12-01: V0.7 inventory visually confirmed by operator. Added local BIH-only custom-format backup script with explicit connection target guard, archive listing and SHA-256 sidecar. Backup is not encrypted; keep local and private. Actual restore verification and cloud archive remain pending. Windows runtime verification pending.
+
+2026-12-01: Operator confirmed password-free credential reuse and successful first local custom-format BIH backup with archive listing and SHA-256 generation. Full restore verification remains pending. Recovery must target a newly created isolated database, never BIH or MLM production data. No private backup filenames, checksums or pricing values recorded in public repository.
