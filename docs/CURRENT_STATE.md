@@ -44,3 +44,5 @@ Revenue modeling: distinguish session lineage from prize and secretary fees, act
 2026-12-01: V0.4 rendering confirmed by screenshots. V0.5 adds migration 005 and explicit per-center scenario preference saving in private PostgreSQL. Preferences are not effective-dated pricing evidence or actual revenue. Synthetic roundtrip/isolation test added; local migration, regression and restart verification pending.
 
 2026-12-01: Operator confirmed migration 005, full regression 39 passed, and saved scenario settings retained after restart. V0.5 accepted. Next: preview remaining local historical captures before import; archive permissions remain unresolved.
+
+2026-12-01: Operator confirmed three additional historical imports. Selected largest of apparently overlapping September captures; empty and smaller overlapping captures excluded. Added recurring weekday/hour profile using means of observed buckets and sample counts, not complete-week estimates. Runtime verification pending. Secure multi-terminal connection initialization remains planned.
