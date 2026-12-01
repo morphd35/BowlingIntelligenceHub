@@ -8,6 +8,7 @@ from bih.revenue import period_estimates
 from bih.pricing import guard
 from bih.reporting_settings import load_cutoff, save_cutoff
 from bih.operating_profiles import resolve_profile, save_profile_day
+from bih.league_schedules import list_schedules, list_exceptions, add_schedule, save_exception, resolve_sessions
 from bih.scenario_settings import load_settings, save_settings
 
 def main():
@@ -201,6 +202,58 @@ def main():
                         save_profile_day(conn,center,effective,day,opening,status)
                 st.success("Operating profile saved.")
         st.caption("Opening hours are whole-hour local times. Closing times and specific league windows are not yet configured. Revenue estimates are unchanged.")
+        st.subheader("League schedules")
+        from datetime import time
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            schedules = list_schedules(conn,center)
+            exceptions = list_exceptions(conn,center)
+        st.dataframe(schedules,hide_index=True)
+        with st.form(f"add_league_{center}"):
+            name = st.text_input("League name")
+            day = st.selectbox("League weekday",list(range(7)),format_func=weekdays.__getitem__)
+            start = st.time_input("Scheduled start",value=time(18,30))
+            known_end = st.checkbox("Expected finish known")
+            end = st.time_input("Expected finish",value=time(22))
+            first = st.date_input("Season effective from")
+            last = st.date_input("Season effective until (optional)",value=None)
+            recurrence = st.number_input("Repeat every N weeks",min_value=1,value=1)
+            teams = st.number_input("Teams (0 = unknown)",min_value=0,value=0)
+            bowlers = st.number_input("Bowlers per team (0 = unknown)",min_value=0,value=0)
+            games = st.number_input("Games per session (0 = unknown)",min_value=0,value=0)
+            source = st.text_input("Schedule information source")
+            verified = st.date_input("Last verified (optional)",value=None)
+            if st.form_submit_button("Add league schedule"):
+                try:
+                    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                        add_schedule(conn,center,name,day,start,end if known_end else None,first,last,recurrence,teams or None,bowlers or None,games or None,source,verified)
+                    st.rerun()
+                except (ValueError,psycopg.Error):
+                    st.error("Schedule not saved. Check required fields, dates and times.")
+        if schedules:
+            names = {s["id"]:s["league_name"]+" (#"+str(s["id"])+")" for s in schedules}
+            with st.form(f"league_exception_{center}"):
+                sid = st.selectbox("League",list(names),format_func=names.get)
+                exception_day = st.date_input("Session date")
+                action = st.selectbox("Exception",["cancelled","rescheduled","extra"])
+                replacement = st.date_input("Replacement date (reschedule only)",value=None)
+                reason = st.text_input("Reason")
+                if st.form_submit_button("Save session exception"):
+                    try:
+                        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                            save_exception(conn,center,sid,exception_day,action,replacement,reason)
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    except psycopg.Error:
+                        st.error("Exception not saved. Check required fields.")
+            st.dataframe(exceptions,hide_index=True)
+            preview = st.date_input("Preview scheduled sessions on")
+            sessions = resolve_sessions(schedules,exceptions,preview)
+            if sessions:
+                st.dataframe([{"League":s["league_name"],"Start":s["start_local"],"Finish":s["end_local"],"Kind":s["session_kind"],"Scheduled games":s["expected_games"]} for s in sessions],hide_index=True)
+            else:
+                st.info("No configured sessions on this date; schedule completeness is unknown.")
+        st.caption("Schedules are operator-entered context. Rescheduled sessions retain original times. Scheduled games are not actual participation or sales. Revenue calculations remain unchanged.")
     st.divider()
     st.caption("A DigitalEdge Solutions product | © 2026 DigitalEdge Solutions, LLC")
 
