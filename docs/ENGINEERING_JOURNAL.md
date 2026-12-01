@@ -18,3 +18,5 @@
 2026-12-01: Step 9 local adapter suite reported 12 passed. Migration 002 execution not explicitly confirmed. Step 10 offline transactional ingestion and opt-in PostgreSQL synthetic overlap/rollback tests implemented, pending local verification. Successful import does not establish coverage. No live API calls.
 
 2026-12-01: Migrations 001 and 002 verified applied; full opt-in PostgreSQL suite 15 passed in 10.04s at bb3166c. Historical text aggregate adapter added with explicit year and weekday validation, block-ending date/hour counts, unknown coverage and unverified identity. No historical rows imported; do not combine these counts with native-ID totals. HTML adapter and live collection remain pending.
+
+2026-12-01: Historical text adapter verified locally (18 tests passed); four private historical captures parsed without rejected records. Actual counts remain outside the public repository. Missing hourly observations are not zero activity. Historical aggregate counts must remain capture-scoped, not summed across overlapping captures or combined with native-ID totals. Block-ending attribution is not individual game completion time.
