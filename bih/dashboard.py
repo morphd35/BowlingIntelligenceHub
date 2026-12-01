@@ -227,8 +227,12 @@ def main():
                     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
                         add_schedule(conn,center,name,day,start,end if known_end else None,first,last,recurrence,teams or None,bowlers or None,games or None,source,verified)
                     st.rerun()
-                except (ValueError,psycopg.Error):
-                    st.error("Schedule not saved. Check required fields, dates and times.")
+                except ValueError as exc:
+                    st.error(f"Schedule not saved: {exc}")
+                except psycopg.Error as exc:
+                    st.error(f"Schedule not saved. PostgreSQL error {exc.sqlstate or 'unknown'}: {exc.diag.message_primary or type(exc).__name__}")
+                    if exc.diag.constraint_name:
+                        st.caption(f"Constraint: {exc.diag.constraint_name}")
         if schedules:
             names = {s["id"]:s["league_name"]+" (#"+str(s["id"])+")" for s in schedules}
             with st.form(f"league_exception_{center}"):
