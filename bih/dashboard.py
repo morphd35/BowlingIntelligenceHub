@@ -109,6 +109,19 @@ def main():
             st.altair_chart(heat.properties(height=max(150,28*frame["Date / capture"].nunique())),use_container_width=True)
             st.caption("Blank cells mean no observations. Captures remain separate, including overlapping dates. No combined totals or complete-day claims.")
             st.dataframe(daily,hide_index=True)
+            st.subheader("Recurring weekly activity profile")
+            profile_source = frame.copy()
+            profile_source["Weekday"] = pd.to_datetime(profile_source["Date"]).dt.day_name()
+            profile = profile_source.groupby(["Weekday","Hour"],as_index=False).agg(
+                Average=("Games","mean"), Samples=("Games","size"))
+            weekdays = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
+            weekly_heat = alt.Chart(profile).mark_rect().encode(
+                x=alt.X("Hour:O",title="Local block-ending hour",scale=alt.Scale(domain=list(range(24))),axis=alt.Axis(labelAngle=0,labelOverlap=False)),
+                y=alt.Y("Weekday:N",title=None,scale=alt.Scale(domain=weekdays)),
+                color=alt.Color("Average:Q",title="Mean observed games",scale=alt.Scale(scheme="blues")),
+                tooltip=["Weekday","Hour",alt.Tooltip("Average:Q",format=".1f"),"Samples:Q"])
+            st.altair_chart(weekly_heat.properties(height=245),use_container_width=True)
+            st.caption("Mean of observed date/capture/hour buckets only, subject to current filters. Missing buckets are excluded; overlapping captures may influence averages. Sample counts are available on hover. Not a complete-week utilization estimate.")
         else:
             st.info("No observations match the selected captures and day of week.")
     with explorer:
