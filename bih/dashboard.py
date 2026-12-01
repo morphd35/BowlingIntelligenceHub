@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 import psycopg
 import streamlit as st
-from bih.reporting import historical_report, historical_hours
+from bih.reporting import historical_report, historical_hours, reporting_date, report_from_hours
 from bih.revenue import activity_estimate
 from bih.pricing import guard
 from bih.scenario_settings import load_settings, save_settings
@@ -21,6 +21,7 @@ def main():
         st.sidebar.header("Report settings")
         center = st.sidebar.selectbox("Center",list(centers),format_func=centers.get)
         period = st.sidebar.selectbox("Reporting period",["day","week","month","quarter"])
+        cutoff = st.sidebar.selectbox("Reporting day starts",list(range(24)),format_func=lambda h: f"{h:02d}:00 local" + (" (calendar day)" if h == 0 else ""))
         rows = historical_report(conn,center,period)
         hours = historical_hours(conn,center)
         defaults = load_settings(conn,center)
@@ -33,6 +34,7 @@ def main():
         dates = sorted({h["block_hour_local"][:10] for h in hours if h["capture_id"] == cid})
         labels[cid] = f"{dates[0]} to {dates[-1]} (#{cid})" if dates else f"Capture #{cid}"
     capture = st.sidebar.selectbox("Overview capture",list(labels),format_func=labels.get)
+    rows = report_from_hours(hours,period,cutoff,{r["capture_id"]:r["source_id"] for r in rows})
     selected = [r for r in rows if r["capture_id"] == capture]
     hourly = [r for r in hours if r["capture_id"] == capture]
     total = sum(r["candidate_lines"] for r in selected)
@@ -49,7 +51,8 @@ def main():
     paid = total - round(total*free/100)
     estimate = activity_estimate(paid,str(share/100),str(fee),games,str(rec))
     st.subheader(centers[center])
-    st.caption("Overview capture: " + labels[capture])
+    st.caption("Overview capture (original calendar dates): " + labels[capture])
+    st.caption(f"Reporting day starts at {cutoff:02d}:00 local. Hourly observations retain their original clock hour.")
     st.warning("Coverage unknown; game identity unverified. Missing observations are not zero activity.")
     overview, trends, explorer, management = st.tabs(["Center Overview","Historical Trends","Data Explorer","Data Management"])
     with overview:
@@ -80,7 +83,7 @@ def main():
         import pandas as pd
         st.subheader("Compare observed activity")
         chosen = st.multiselect("Captures to compare",list(labels),default=list(labels),format_func=labels.get)
-        comparison = [dict(Date=h["block_hour_local"][:10],
+        comparison = [dict(Date=reporting_date(h["block_hour_local"],cutoff).isoformat(),
                            Hour=int(h["block_hour_local"][11:13]),
                            Games=h["candidate_lines"],
                            Capture=str(h["capture_id"])) for h in hours if h["capture_id"] in chosen]
@@ -96,7 +99,7 @@ def main():
             c.metric("Highest observed count",f"{daily['Games'].max():,}")
             st.caption("Each date/capture pair is independent; averages are not full-day estimates.")
             st.altair_chart(alt.Chart(daily).mark_bar().encode(
-                x=alt.X("Date:O",title="Observed date"),
+                x=alt.X("Date:O",title="Reporting date"),
                 y=alt.Y("Games:Q",title="Candidate games",stack=None),
                 xOffset="Capture:N",color=alt.Color("Capture:N",legend=None),
                 tooltip=["Date","Capture","Games"]),use_container_width=True)
@@ -128,7 +131,7 @@ def main():
     with explorer:
         st.subheader("Capture-level evidence")
         st.dataframe(selected,hide_index=True)
-        st.dataframe(hourly,hide_index=True)
+        st.dataframe([dict(h,reporting_date=reporting_date(h["block_hour_local"],cutoff).isoformat()) for h in hourly],hide_index=True)
         st.caption("Technical fields retained for validation. No cross-capture aggregation.")
     with management:
         st.subheader("Historical capture inventory")
