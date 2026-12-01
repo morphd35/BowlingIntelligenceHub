@@ -49,6 +49,12 @@ def list_exceptions(conn, center_id):
 
 def add_schedule(conn, center_id, name, weekday, start, end, effective_from,
                  effective_until, recurrence, teams, bowlers, games, source, verified_on):
+    if not name.strip() or not source.strip():
+        raise ValueError("League name and information source are required.")
+    if effective_until is not None and effective_until < effective_from:
+        raise ValueError("Season effective until must be on or after effective from.")
+    if end is not None and end == start:
+        raise ValueError("Expected finish cannot equal scheduled start. Uncheck Expected finish known if uncertain.")
     guard(conn)
     return conn.execute("""INSERT INTO center_league_schedules
         (center_id,league_name,weekday,start_local,end_local,effective_from,effective_until,
