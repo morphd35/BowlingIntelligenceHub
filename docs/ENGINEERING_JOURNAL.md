@@ -36,3 +36,5 @@ Revenue modeling: distinguish session lineage from prize and secretary fees, act
 2026-12-01: Initial local Streamlit dashboard implemented with single-capture selection, period and hourly charts, and adjustable league/recreational/complimentary scenario assumptions. Actual pricing is entered locally; no detailed classification prerequisite. Dashboard runtime verification pending. Google Drive proposed as private archive for permitted data and encrypted backups, not live PostgreSQL storage; no uploads or folder creation performed.
 
 2026-12-01: User screenshots confirmed initial Streamlit rendering and capture 12 reconciliation. Dashboard refined with sidebar assumptions, readable observed date ranges, overview metrics, evidence explorer and DES branding. Revised UI runtime verification pending; multi-capture aggregation remains disabled. No schema changes.
+
+2026-12-01: User screenshots verified revised overview and interactive revenue calculation. Added Historical Trends tab with capture-separated daily comparisons and 24-hour heat map; missing cells are not zero, overlapping captures remain separate. Runtime verification pending.
