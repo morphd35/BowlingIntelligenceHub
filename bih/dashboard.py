@@ -40,7 +40,11 @@ def main():
     free = st.sidebar.slider("Complimentary share of observed games (%)",0,100,defaults[4],key=f"free_{center}")
     fee = st.sidebar.number_input("League session fee ($)",min_value=0.0,value=defaults[0],step=0.25,key=f"fee_{center}")
     games = st.sidebar.number_input("Games per league session",min_value=1,value=defaults[2],key=f"games_{center}")
-    rec = st.sidebar.number_input("Recreational effective fee per game ($)",min_value=0.0,value=0.0,step=0.25)
+    rec = st.sidebar.number_input("Recreational effective fee per game ($)",min_value=0.0,value=defaults[1],step=0.25,key=f"rec_{center}")
+    if st.sidebar.button("Save revenue assumptions"):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            save_settings(conn,center,fee,rec,games,share,free)
+        st.sidebar.success("Saved for this center.")
     paid = total - round(total*free/100)
     estimate = activity_estimate(paid,str(share/100),str(fee),games,str(rec))
     st.subheader(centers[center])
