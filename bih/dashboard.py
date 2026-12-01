@@ -7,6 +7,7 @@ from bih.reporting import historical_report, historical_hours, reporting_date, r
 from bih.revenue import period_estimates
 from bih.pricing import guard
 from bih.reporting_settings import load_cutoff, save_cutoff
+from bih.operating_profiles import resolve_profile, save_profile_day
 from bih.scenario_settings import load_settings, save_settings
 
 def main():
@@ -178,6 +179,28 @@ def main():
         st.dataframe(entries,hide_index=True)
         st.caption("Overlap flags compare observed calendar-date ranges, not individual game identities. No combined totals or complete coverage inferred.")
         st.info("Read-only inventory. Imports and backups remain command-line operations.")
+        st.subheader("Center operating profile")
+        st.caption("Operator-entered context, not verified game classification. Choose the date from which these weekly conditions apply.")
+        effective = st.date_input("Profile effective from",key=f"profile_date_{center}")
+        weekdays = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            profile = resolve_profile(conn,center,effective)
+        statuses = ["unknown","possible","scheduled","none"]
+        with st.form(f"operating_profile_{center}_{effective}"):
+            edits = []
+            for day,name in enumerate(weekdays):
+                existing = profile.get(day,{})
+                left,right = st.columns(2)
+                options = [None]+list(range(24))
+                opening = left.selectbox(f"{name} opening",options,index=options.index(existing.get("opening_hour")),format_func=lambda h:"Unknown" if h is None else f"{h:02d}:00")
+                status = right.selectbox(f"{name} league activity",statuses,index=statuses.index(existing.get("league_status","unknown")))
+                edits.append((day,opening,status))
+            if st.form_submit_button("Save weekly operating profile"):
+                with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                    for day,opening,status in edits:
+                        save_profile_day(conn,center,effective,day,opening,status)
+                st.success("Operating profile saved.")
+        st.caption("Opening hours are whole-hour local times. Closing times and specific league windows are not yet configured. Revenue estimates are unchanged.")
     st.divider()
     st.caption("A DigitalEdge Solutions product | © 2026 DigitalEdge Solutions, LLC")
 
