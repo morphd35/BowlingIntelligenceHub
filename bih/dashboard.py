@@ -4,7 +4,7 @@ from datetime import datetime
 import psycopg
 import streamlit as st
 from bih.reporting import historical_report, historical_hours, reporting_date, report_from_hours
-from bih.revenue import activity_estimate
+from bih.revenue import period_estimates
 from bih.pricing import guard
 from bih.reporting_settings import load_cutoff, save_cutoff
 from bih.scenario_settings import load_settings, save_settings
@@ -53,13 +53,14 @@ def main():
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             save_settings(conn,center,fee,rec,games,share,free)
         st.sidebar.success("Saved for this center.")
-    paid = total - round(total*free/100)
-    estimate = activity_estimate(paid,str(share/100),str(fee),games,str(rec))
+    def scenarios(report_rows):
+        return period_estimates(report_rows,str(share/100),str(free/100),str(fee),games,str(rec))
+    estimate = scenarios([{"candidate_lines":total}])[0]
     st.subheader(centers[center])
     st.caption("Overview capture (original calendar dates): " + labels[capture])
     st.caption(f"Reporting day starts at {cutoff:02d}:00 local. Hourly observations retain their original clock hour.")
     st.warning("Coverage unknown; game identity unverified. Missing observations are not zero activity.")
-    overview, trends, explorer, management = st.tabs(["Center Overview","Historical Trends","Data Explorer","Data Management"])
+    overview, trends, revenue, explorer, management = st.tabs(["Center Overview","Historical Trends","Revenue Intelligence","Data Explorer","Data Management"])
     with overview:
         a,b,c,d = st.columns(4)
         a.metric("Candidate games",f"{total:,}")
@@ -80,7 +81,7 @@ def main():
             a,b,c = st.columns(3)
             a.metric("League estimate",f"${estimate['league_revenue']:,.2f}")
             b.metric("Recreational estimate",f"${estimate['recreational_revenue']:,.2f}")
-            c.metric("Assumed complimentary games",total-paid)
+            c.metric("Assumed complimentary games",f"{estimate['expected_complimentary_games']:,.1f}")
         else:
             st.info("Enter positive league and recreational rates in the sidebar to display a revenue scenario.")
     with trends:
@@ -133,6 +134,31 @@ def main():
             st.caption("Mean of observed date/capture/hour buckets only, subject to current filters. Missing buckets are excluded; overlapping captures may influence averages. Sample counts are available on hover. Not a complete-week utilization estimate.")
         else:
             st.info("No observations match the selected captures and day of week.")
+    with revenue:
+        import altair as alt
+        import pandas as pd
+        st.subheader("Estimated revenue by reporting period")
+        revenue_captures = st.multiselect("Revenue captures",list(labels),default=list(labels),format_func=labels.get)
+        modeled = scenarios([r for r in rows if r["capture_id"] in revenue_captures])
+        st.caption(f"Reporting period: {period}; day starts {cutoff:02d}:00 local. Current assumptions apply uniformly to all selected observations, not historical price evidence.")
+        st.warning("Modeled revenue only. Coverage unknown; captures are independent. No combined center totals, actual sales, or guaranteed league payments inferred.")
+        if modeled:
+            frame = pd.DataFrame([{"Period":r["period_start"],"Capture":str(r["capture_id"]),
+                "Candidate games":r["candidate_lines"],"League estimate":float(r["league_revenue"]),
+                "Recreational estimate":float(r["recreational_revenue"]),
+                "Total estimate":float(r["total_revenue"]),
+                "Revenue per game":float(r["revenue_per_game"]) if r["revenue_per_game"] is not None else None}
+                for r in modeled])
+            chart = alt.Chart(frame).mark_bar().encode(
+                x=alt.X("Period:O",title="Reporting period"),
+                xOffset="Capture:N",color=alt.Color("Capture:N"),
+                y=alt.Y("Total estimate:Q",stack=None,axis=alt.Axis(format="$,.0f")),
+                tooltip=["Period","Capture","Candidate games",alt.Tooltip("Total estimate:Q",format="$,.2f")])
+            st.altair_chart(chart,use_container_width=True)
+            st.dataframe(frame,hide_index=True,column_config={k:st.column_config.NumberColumn(format="$%.2f") for k in ["League estimate","Recreational estimate","Total estimate","Revenue per game"]})
+            st.caption("Revenue per game includes complimentary observations. Fractional activity allocations are expected values; independently rounded currency amounts may differ by cents.")
+        else:
+            st.info("Select captures to compare revenue scenarios.")
     with explorer:
         st.subheader("Capture-level evidence")
         st.dataframe(selected,hide_index=True)
